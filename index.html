@@ -221,9 +221,10 @@ footer .brand img{width:26px;height:26px;border-radius:8px}
 
 <script>
 /* ===== CONFIGURA AQUÍ =====
-   Pon la dirección del APK (archivo en esta misma carpeta o un enlace externo).
-   Provisional: GitHub Releases del repositorio público de descargas. */
-const APK_URL = "https://github.com/OscarFabianAnguchoVega242005/Nexo-AI-apks/releases/latest/download/NexoAI.apk";
+   /descargar (functions/descargar.js) entrega el APK de la última release desde
+   este dominio: Android usa su gestor de descargas (notificación con progreso
+   y tocar para instalar) sin salir de la página. */
+const APK_URL = "/descargar";
 /* ========================= */
 const toast = document.getElementById('toast');
 function show(msg){toast.textContent=msg;toast.classList.add('show');clearTimeout(show.t);show.t=setTimeout(()=>toast.classList.remove('show'),3500)}
