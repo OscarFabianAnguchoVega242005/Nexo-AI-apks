@@ -21,12 +21,16 @@ jobs:
       - name: Install Android APK metadata tooling
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends -y aapt
+          sudo apt-get install --no-install-recommends -y aapt apksigner
 
       - name: Derive the release title from the latest APK
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          # Opcional (variable del repo): huella SHA-256 del certificado de firma
+          # esperado, en hex sin ":" ni espacios. Si está definida y no coincide,
+          # el job falla.
+          EXPECTED_CERT_SHA256: ${{ vars.APK_CERT_SHA256 }}
         run: |
           set -euo pipefail
           repo="$GITHUB_REPOSITORY"
@@ -63,3 +67,36 @@ jobs:
             echo "Updating release title to '$expected_title' without changing tag '$tag'."
             gh api --method PATCH "repos/$repo/releases/$release_id" -f "name=$expected_title" >/dev/null
           fi
+
+          # --- Integridad: SHA-256 del APK y certificado de firma ---
+          apk_sha256="$(sha256sum "$apk" | cut -d' ' -f1)"
+          github_digest="$(jq -r '[.assets[] | select(.name == "NexoAI.apk") | .digest // ""][0] // ""' <<<"$release_json")"
+          if [[ -n "$github_digest" && "$github_digest" != "sha256:$apk_sha256" ]]; then
+            echo "::error::El SHA-256 descargado ($apk_sha256) no coincide con el digest de GitHub ($github_digest)."
+            exit 1
+          fi
+          cert_sha256="$(apksigner verify --print-certs "$apk" | awk -F': ' '/^Signer #1 certificate SHA-256 digest: /{print $2; exit}')"
+          if [[ ! "$cert_sha256" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::apksigner no pudo verificar la firma del APK."
+            exit 1
+          fi
+          expected_cert="$(tr -d ': ' <<<"${EXPECTED_CERT_SHA256:-}" | tr 'A-F' 'a-f')"
+          if [[ -n "$expected_cert" && "$cert_sha256" != "$expected_cert" ]]; then
+            echo "::error::El APK está firmado con un certificado inesperado ($cert_sha256)."
+            exit 1
+          fi
+
+          sha_file="$apk_dir/NexoAI.apk.sha256"
+          echo "$apk_sha256  NexoAI.apk" > "$sha_file"
+          published="$(gh release download "$tag" --repo "$repo" --pattern NexoAI.apk.sha256 --output - 2>/dev/null || true)"
+          if [[ "$published" == "$(cat "$sha_file")" ]]; then
+            echo "NexoAI.apk.sha256 is already published."
+          else
+            echo "Publishing NexoAI.apk.sha256 ($apk_sha256)."
+            gh release upload "$tag" "$sha_file" --repo "$repo" --clobber
+          fi
+          {
+            echo "### NexoAI.apk $version_name ($tag)"
+            echo "- SHA-256 del APK: \`$apk_sha256\`"
+            echo "- SHA-256 del certificado de firma: \`$cert_sha256\`"
+          } >> "$GITHUB_STEP_SUMMARY"
