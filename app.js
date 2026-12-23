@@ -24,7 +24,6 @@ function show(msg){toast.textContent=msg;toast.classList.add('show');clearTimeou
   const API="https://api.github.com/repos/OscarFabianAnguchoVega242005/Nexo-AI-apks/releases/latest";
   const POLL_MS=90*1000, HTML_MS=3*60*1000, MIN_GAP=30*1000, MAX_BACKOFF=15*60*1000;
   const badge=document.getElementById('badge-txt');
-  const shaRow=document.getElementById('sha-row'), shaCode=document.getElementById('apk-sha');
   let lastTry=0, backoff=0, timer=null, busy=false;
 
   /* El título de la release se sincroniza con el manifiesto del APK por GitHub Actions. */
@@ -36,9 +35,6 @@ function show(msg){toast.textContent=msg;toast.classList.add('show');clearTimeou
     const mb=asset&&asset.size?Math.max(1,Math.round(asset.size/1e6)):0;
     const t='Versión '+ver+' · Android'+(mb?' · '+mb+' MB':'');
     if(badge.textContent!==t) badge.textContent=t;
-    /* Huella publicada por GitHub para el asset (la Action la comprueba y sube NexoAI.apk.sha256). */
-    const digest=asset&&typeof asset.digest==='string'?asset.digest.match(/^sha256:([0-9a-f]{64})$/):null;
-    if(digest&&shaCode.textContent!==digest[1]){ shaCode.textContent=digest[1]; shaRow.hidden=false; }
   }
   async function checkRelease(){
     if(document.hidden||busy) return;

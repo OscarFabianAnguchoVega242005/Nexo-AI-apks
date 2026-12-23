@@ -103,4 +103,3 @@ footer .brand img{width:26px;height:26px;border-radius:8px}
   .btn.primary{width:100%;justify-content:center}
 }
 @media(prefers-reduced-motion:reduce){.push{animation:none}html{scroll-behavior:auto}}
-.sha{margin-top:12px;font-size:12px;color:var(--mut);word-break:break-all}.sha code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;color:var(--txt)}
